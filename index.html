@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>كتاب القصص الصوتي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #2b211a;
+      --paper: #fdf6e7;
+      --paper-edge: #e7d9bf;
+      --ink: #2c2218;
+      --muted: #786452;
+      --accent: #9b5128;
+      --accent-hover: #7c3f1d;
+      --gold: #c9a259;
+      --shadow: rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top, #463529 0%, var(--bg) 70%);
+      color: var(--ink);
+      font-family: "Cairo", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px 36px;
+    }
+
+    .book-wrapper {
+      width: 100%;
+      max-width: 960px;
+      perspective: 1400px;
+    }
+
+    .book-shell {
+      position: relative;
+      background: #4e3422;
+      padding: 14px;
+      border-radius: 18px;
+      box-shadow:
+        0 24px 60px var(--shadow),
+        inset 0 0 0 2px #6b4b34;
+    }
+
+    .book-page {
+      position: relative;
+      background:
+        linear-gradient(90deg, rgba(160, 130, 90, 0.14) 0%, rgba(255,255,255,0) 6%, rgba(255,255,255,0) 94%, rgba(160, 130, 90, 0.14) 100%),
+        var(--paper);
+      border-radius: 12px;
+      min-height: 500px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      border: 1px solid var(--paper-edge);
+      transition: transform 0.35s ease, opacity 0.3s ease;
+    }
+
+    .book-page.flipping {
+      opacity: 0.25;
+      transform: scale(0.985) rotateY(4deg);
+    }
+
+    /* خط منتصف الكتاب */
+    .book-page::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 24px;
+      transform: translateX(-50%);
+      background: linear-gradient(
+        90deg,
+        rgba(80, 55, 30, 0) 0%,
+        rgba(80, 55, 30, 0.12) 45%,
+        rgba(80, 55, 30, 0.2) 50%,
+        rgba(80, 55, 30, 0.12) 55%,
+        rgba(80, 55, 30, 0) 100%
+      );
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .spread-media, .spread-content {
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .spread-media {
+      align-items: center;
+      border-left: 1px dashed rgba(120, 100, 82, 0.22);
+    }
+
+    .image-frame {
+      width: 100%;
+      height: 360px;
+      border-radius: 10px;
+      background: #efe3cc;
+      padding: 10px;
+      box-shadow: 0 8px 20px rgba(44, 34, 24, 0.14);
+      border: 1px solid #d9c6a3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .image-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .no-image {
+      color: var(--muted);
+      font-size: 15px;
+      text-align: center;
+    }
+
+    .chapter-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 13px;
+      color: var(--accent);
+      background: rgba(155, 81, 40, 0.08);
+      border: 1px solid rgba(155, 81, 40, 0.2);
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .story-text {
+      font-family: "Amiri", Georgia, serif;
+      font-size: 24px;
+      line-height: 1.95;
+      color: var(--ink);
+      margin: 0 0 24px;
+      white-space: pre-wrap;
+      flex-grow: 1;
+    }
+
+    /* مشغل الصوت */
+    .audio-box {
+      background: #f5ead4;
+      border: 1px solid #dec9a5;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .audio-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .play-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-family: "Cairo", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .play-btn:hover { background: var(--accent-hover); }
+    .play-btn:active { transform: scale(0.97); }
+    .play-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .progress-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .time-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      direction: ltr;
+    }
+
+    .page-number {
+      position: absolute;
+      bottom: 12px;
+      left: 22px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: "Amiri", serif;
+    }
+
+    /* الغلاف */
+    .cover {
+      grid-template-columns: 1fr;
+      text-align: center;
+      padding: 60px 28px;
+      background:
+        radial-gradient(circle at center, #5e3d28 0%, #3d2719 100%);
+      color: #f8ecd5;
+      border: 2px solid var(--gold);
+      justify-items: center;
+      align-content: center;
+      gap: 16px;
+    }
+
+    .cover::before { display: none; }
+
+    .cover-ornament {
+      font-size: 36px;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .cover h1 {
+      font-family: "Amiri", serif;
+      font-size: 44px;
+      margin: 0;
+      color: #f9e6b8;
+      letter-spacing: 0.5px;
+    }
+
+    .cover p {
+      max-width: 480px;
+      margin: 0;
+      font-size: 17px;
+      color: #e4d2b4;
+      line-height: 1.7;
+    }
+
+    .start-btn {
+      margin-top: 14px;
+      background: var(--gold);
+      color: #2b1d12;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 32px;
+      font-family: "Cairo", sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .start-btn:hover { background: #dbba74; transform: translateY(-1px); }
+
+    /* شريط التحكم السفلي */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: rgba(253, 246, 231, 0.12);
+      color: #f8ecd5;
+      border: 1px solid rgba(201, 162, 89, 0.45);
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-family: "Cairo", sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: rgba(201, 162, 89, 0.25);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(248, 236, 213, 0.28);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .dot.active {
+      background: var(--gold);
+      transform: scale(1.25);
+    }
+
+    .status {
+      color: #e4d2b4;
+      text-align: center;
+      padding: 40px;
+      font-size: 17px;
+    }
+
+    .footer {
+      margin-top: 18px;
+      font-size: 12px;
+      color: rgba(248, 236, 213, 0.65);
+      letter-spacing: 0.5px;
+      text-align: center;
+    }
+
+    /* التجاوب مع الموبايل */
+    @media (max-width: 760px) {
+      .book-page {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .book-page::before { display: none; }
+      .spread-media {
+        border-left: none;
+        border-bottom: 1px dashed rgba(120, 100, 82, 0.25);
+        padding: 20px 18px 16px;
+      }
+      .spread-content { padding: 18px 18px 34px; }
+      .image-frame { height: 240px; }
+      .story-text { font-size: 20px; line-height: 1.85; }
+      .cover h1 { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="book-wrapper">
+    <div class="book-shell">
+      <div id="bookPage" class="book-page cover">
+        <div class="status">جاري فتح الكتاب وتحميل القصص...</div>
+      </div>
+    </div>
+
+    <div class="controls" id="controls" style="display:none;">
+      <button class="nav-btn" id="prevBtn">→ الصفحة السابقة</button>
+      <div class="dots" id="dots"></div>
+      <button class="nav-btn" id="nextBtn">الصفحة التالية ←</button>
+    </div>
+
+    <div class="footer">مع تحيات مينا نزيه 🐊</div>
+  </div>
+
+  <script>
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSGs1liSrWAvOosU9jHq2zV-AqFNRzP5dytZ3PU5GqIAX3rjmJsNrc1JC7AsvWp_VwoIU2UxglMZdh8/pub?gid=0&single=true&output=csv";
+
+    let stories = [];
+    // index = -1 معناها الغلاف
+    let currentIndex = -1;
+    let currentAudio = null;
+
+    const bookPage = document.getElementById("bookPage");
+    const controls = document.getElementById("controls");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const dotsEl = document.getElementById("dots");
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], val = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { val += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === "," && !inQuotes) { row.push(val); val = ""; }
+        else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(val); rows.push(row); row = []; val = "";
+        } else {
+          val += ch;
+        }
+      }
+      if (val.length || row.length) { row.push(val); rows.push(row); }
+      return rows;
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "00:00";
+      const m = Math.floor(sec / 60).toString().padStart(2, "0");
+      const s = Math.floor(sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function stopAudio() {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
+      }
+    }
+
+    function renderDots() {
+      dotsEl.innerHTML = "";
+      stories.forEach((_, idx) => {
+        const dot = document.createElement("button");
+        dot.className = "dot" + (idx === currentIndex ? " active" : "");
+        dot.title = `صفحة ${idx + 1}`;
+        dot.onclick = () => goToPage(idx);
+        dotsEl.appendChild(dot);
+      });
+    }
+
+    function updateNav() {
+      controls.style.display = currentIndex === -1 ? "none" : "flex";
+      prevBtn.disabled = currentIndex <= -1;
+      nextBtn.disabled = currentIndex >= stories.length - 1;
+      prevBtn.textContent = currentIndex === 0 ? "→ الغلاف" : "→ الصفحة السابقة";
+      renderDots();
+    }
+
+    function renderCover() {
+      stopAudio();
+      bookPage.className = "book-page cover";
+      bookPage.innerHTML = `
+        <div class="cover-ornament">❦</div>
+        <h1>كتاب القصص الصوتي</h1>
+        <p>تصفّح الصفحات واستمتع بالقراءة والاستماع إلى الحكايات المرفقة بكل صفحة.</p>
+        <button class="start-btn" id="startReadingBtn">ابدأ القراءة ←</button>
+      `;
+      document.getElementById("startReadingBtn").onclick = () => goToPage(0);
+      updateNav();
+    }
+
+    function renderStory(index) {
+      stopAudio();
+      const item = stories[index];
+      bookPage.className = "book-page";
+
+      const imageHtml = item.image_url
+        ? `<img src="${item.image_url}" alt="صورة القصة ${index + 1}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'no-image\\'>تعذّر تحميل الصورة</div>'" />`
+        : `<div class="no-image">لا توجد صورة لهذه الصفحة</div>`;
+
+      const audioHtml = item.audio_url
+        ? `
+          <div class="audio-box">
+            <div class="audio-row">
+              <button class="play-btn" id="playBtn">▶ استمع للقصة</button>
+              <div class="progress-wrap">
+                <input type="range" id="seekBar" class="progress-bar" min="0" max="100" value="0" />
+                <div class="time-info">
+                  <span id="curTime">00:00</span>
+                  <span id="durTime">00:00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+        : "";
+
+      bookPage.innerHTML = `
+        <div class="spread-media">
+          <div class="image-frame">${imageHtml}</div>
+        </div>
+        <div class="spread-content">
+          <span class="chapter-badge">صفحة ${index + 1} من ${stories.length}</span>
+          <p class="story-text"></p>
+          ${audioHtml}
+          <div class="page-number">${index + 1}</div>
+        </div>
+      `;
+
+      bookPage.querySelector(".story-text").textContent = item.text || "";
+
+      if (item.audio_url) {
+        const audio = new Audio(item.audio_url);
+        currentAudio = audio;
+        const playBtn = document.getElementById("playBtn");
+        const seekBar = document.getElementById("seekBar");
+        const curTime = document.getElementById("curTime");
+        const durTime = document.getElementById("durTime");
+
+        audio.addEventListener("loadedmetadata", () => {
+          durTime.textContent = formatTime(audio.duration);
+        });
+
+        audio.addEventListener("timeupdate", () => {
+          if (audio.duration) {
+            seekBar.value = (audio.currentTime / audio.duration) * 100;
+            curTime.textContent = formatTime(audio.currentTime);
+          }
+        });
+
+        audio.addEventListener("ended", () => {
+          playBtn.textContent = "▶ إعادة الاستماع";
+          seekBar.value = 0;
+        });
+
+        audio.addEventListener("error", () => {
+          playBtn.textContent = "تعذّر تشغيل الصوت";
+          playBtn.disabled = true;
+        });
+
+        seekBar.addEventListener("input", () => {
+          if (audio.duration) {
+            audio.currentTime = (seekBar.value / 100) * audio.duration;
+          }
+        });
+
+        playBtn.addEventListener("click", () => {
+          if (audio.paused) {
+            audio.play().catch(() => {
+              playBtn.textContent = "تعذّر تشغيل الصوت";
+              playBtn.disabled = true;
+            });
+            playBtn.textContent = "⏸ إيقاف مؤقت";
+          } else {
+            audio.pause();
+            playBtn.textContent = "▶ استئناف الاستماع";
+          }
+        });
+      }
+
+      updateNav();
+    }
+
+    function goToPage(index) {
+      if (index < -1 || index >= stories.length) return;
+      bookPage.classList.add("flipping");
+      setTimeout(() => {
+        currentIndex = index;
+        if (currentIndex === -1) renderCover();
+        else renderStory(currentIndex);
+        bookPage.classList.remove("flipping");
+      }, 180);
+    }
+
+    prevBtn.onclick = () => goToPage(currentIndex - 1);
+    nextBtn.onclick = () => goToPage(currentIndex + 1);
+
+    // التنقل بأسهم الكيبورد
+    document.addEventListener("keydown", (e) => {
+      if (stories.length === 0) return;
+      if (e.key === "ArrowLeft") goToPage(currentIndex + 1);
+      if (e.key === "ArrowRight") goToPage(currentIndex - 1);
+    });
+
+    // السحب باللمس على الموبايل
+    let touchStartX = 0;
+    bookPage.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    bookPage.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(dx) < 55) return;
+      if (dx > 0) goToPage(currentIndex + 1);
+      else goToPage(currentIndex - 1);
+    }, { passive: true });
+
+    async function init() {
+      try {
+        const res = await fetch(CSV_URL);
+        if (!res.ok) throw new Error("فشل تحميل البيانات");
+        const rows = parseCSV(await res.text());
+        stories = rows
+          .slice(1)
+          .map(([text, image_url, audio_url]) => ({
+            text: (text || "").trim(),
+            image_url: (image_url || "").trim(),
+            audio_url: (audio_url || "").trim()
+          }))
+          .filter(item => item.text || item.image_url || item.audio_url);
+
+        if (stories.length === 0) {
+          bookPage.innerHTML = `<div class="status">لا توجد قصص مضافة في الشيت حاليًا.</div>`;
+          return;
+        }
+        renderCover();
+      } catch (err) {
+        bookPage.innerHTML = `<div class="status">حدث خطأ أثناء تحميل الشيت. تأكد من أن الشيت منشور كـ CSV.</div>`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
